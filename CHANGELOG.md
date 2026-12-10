@@ -9,11 +9,15 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Planejado
 - Login oficial via Microsoft Account (OAuth2)
-- Suporte a mod loaders (Forge, Fabric, Quilt, NeoForge)
+- Suporte a Forge, Quilt e NeoForge
 - Seleção manual de versão do Java
 - Detecção automática de crash com sugestão de correção
 - Empacotamento como AppImage e `.deb`
 - Temas claro/escuro na interface
+
+### Adicionado
+- Instalação e execução de perfis Fabric pela interface e pela CLI
+- Controles de minimizar, tela cheia e fechar na interface
 
 ---
 

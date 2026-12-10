@@ -15,9 +15,10 @@ class InstallThread(QThread):
     status = pyqtSignal(str)
     failed = pyqtSignal(str)
 
-    def __init__(self, version):
+    def __init__(self, version, loader):
         super().__init__()
         self.version = version
+        self.loader = loader
 
     def run(self):
         cb = {
@@ -26,7 +27,10 @@ class InstallThread(QThread):
             "setMax": lambda m: None,
         }
         try:
-            versions.install_version(self.version, cb)
+            if self.loader == "fabric":
+                versions.install_fabric(self.version, cb)
+            else:
+                versions.install_version(self.version, cb)
             self.status.emit("Instalação concluída!")
         except Exception as e:
             self.failed.emit(str(e))
@@ -45,6 +49,20 @@ class LauncherWindow(QWidget):
 
         layout = QVBoxLayout()
 
+        window_row = QHBoxLayout()
+        self.btn_minimize = QPushButton("Minimizar")
+        self.btn_minimize.clicked.connect(self.showMinimized)
+        window_row.addWidget(self.btn_minimize)
+
+        self.btn_fullscreen = QPushButton("Tela cheia")
+        self.btn_fullscreen.clicked.connect(self.toggle_fullscreen)
+        window_row.addWidget(self.btn_fullscreen)
+
+        self.btn_close = QPushButton("Fechar")
+        self.btn_close.clicked.connect(self.close)
+        window_row.addWidget(self.btn_close)
+        layout.addLayout(window_row)
+
         layout.addWidget(QLabel("Nickname:"))
         self.username = QLineEdit("Player")
         layout.addWidget(self.username)
@@ -52,6 +70,12 @@ class LauncherWindow(QWidget):
         layout.addWidget(QLabel("Versão:"))
         self.version_box = QComboBox()
         layout.addWidget(self.version_box)
+
+        layout.addWidget(QLabel("Modloader:"))
+        self.loader_box = QComboBox()
+        self.loader_box.addItem("Vanilla", "vanilla")
+        self.loader_box.addItem("Fabric", "fabric")
+        layout.addWidget(self.loader_box)
 
         row = QHBoxLayout()
         self.btn_install = QPushButton("Instalar versão")
@@ -103,8 +127,9 @@ class LauncherWindow(QWidget):
 
     def install(self):
         version = self.version_box.currentText()
-        self.status.setText(f"Instalando {version}...")
-        self.thread = InstallThread(version)
+        loader = self.loader_box.currentData()
+        self.status.setText(f"Instalando {loader.capitalize()} {version}...")
+        self.thread = InstallThread(version, loader)
         self.thread.status.connect(self.status.setText)
         self.thread.progress.connect(self.progress.setValue)
         self.thread.failed.connect(lambda m: QMessageBox.critical(self, "Erro", m))
@@ -114,7 +139,17 @@ class LauncherWindow(QWidget):
         version = self.version_box.currentText()
         username = self.username.text().strip() or "Player"
         try:
-            command = launcher_core.build_command(version, username)
+            game_version = version
+            if self.loader_box.currentData() == "fabric":
+                game_version = versions.get_installed_fabric_version(version)
+                if game_version is None:
+                    QMessageBox.information(
+                        self,
+                        "Fabric não instalado",
+                        "Instale o perfil Fabric dessa versão antes de jogar.",
+                    )
+                    return
+            command = launcher_core.build_command(game_version, username)
             self.executor.start(command)
             self.status.setText("Minecraft rodando...")
             self.btn_launch.setEnabled(False)
@@ -122,6 +157,14 @@ class LauncherWindow(QWidget):
             self.console.append_line(f"$ {' '.join(command[:3])} ...")
         except Exception as e:
             QMessageBox.critical(self, "Erro", str(e))
+
+    def toggle_fullscreen(self):
+        if self.isFullScreen():
+            self.showNormal()
+            self.btn_fullscreen.setText("Tela cheia")
+        else:
+            self.showFullScreen()
+            self.btn_fullscreen.setText("Restaurar")
 
     def stop(self):
         self.executor.stop()

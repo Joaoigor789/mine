@@ -26,6 +26,7 @@ e execução de comandos em tempo real.
 
 - 🎮 **Interface gráfica** com PyQt6 — leve e nativa no Linux
 - 📥 **Instalação automática** de qualquer versão release do Minecraft
+- 🧵 **Suporte ao Fabric** para instalar e executar perfis com mods
 - 👤 **Login offline** com geração de UUID no padrão Mojang
 - 🖥️ **Console integrado** com logs em tempo real
 - ⌨️ **Envio de comandos** direto pro jogo (`/gamemode`, `/tp`, etc.)
@@ -62,27 +63,39 @@ pip install -r requirements.txt
 
 # 4. Rode
 python main.py
+```
 
 ---
 
-linha de comando 
+### Linha de comando
+
+```bash
 # Listar versões instaladas
 python cli.py --list
 
 # Instalar uma versão específica
 python cli.py --install 1.20.1
 
+# Instalar Fabric para uma versão
+python cli.py --install 1.20.1 --fabric
+
 # Jogar direto pelo terminal
 python cli.py --play 1.20.1 --user Joao
 
---
+# Jogar usando Fabric (instala o perfil automaticamente se necessário)
+python cli.py --play 1.20.1 --user Joao --fabric
+```
+
+Na interface gráfica, selecione **Fabric** em **Modloader** e instale a versão
+antes de jogar. Os controles no topo permitem minimizar, alternar tela cheia e fechar.
 
 🗺️ Roadmap
 ☑ v0.1.0 — Estrutura inicial e GUI
 ☑ v0.2.0 — Modularização e instalação de versões
 ☑ v0.3.0 — Executor, console e CLI
 □ v0.4.0 — Login Microsoft oficial
-□ v0.5.0 — Suporte a Forge / Fabric
+☑ Suporte a Fabric
+□ Suporte a Forge, Quilt e NeoForge
 □ v0.6.0 — Detecção de crash
 □ v1.0.0 — Empacotamento AppImage / .deb
 
