@@ -22,6 +22,9 @@ e execução de comandos em tempo real.
 > ⚠️ **Status:** projeto em desenvolvimento ativo (v0.3.0).
 > Login Microsoft oficial está no roadmap.
 
+> 🧵 **Atualização:** o launcher agora suporta instalar e iniciar versões com
+> Fabric pela interface gráfica ou pela CLI usando `--fabric`.
+
 ## ✨ Funcionalidades
 
 - 🎮 **Interface gráfica** com PyQt6 — leve e nativa no Linux
