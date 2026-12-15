@@ -70,6 +70,64 @@ python main.py
 
 ---
 
+### Executável Linux sem Python
+
+O arquivo `dist/MeuLauncher` já contém o Python e as dependências da interface.
+Ele pode ser copiado para outro computador Linux sem instalar Python.
+
+```bash
+# Dar permissão de execução
+chmod +x dist/MeuLauncher
+
+# Iniciar o launcher
+./dist/MeuLauncher
+```
+
+O computador de destino ainda precisa ter Java 17 ou 21 instalado. O executável
+é específico para Linux e para a arquitetura em que foi gerado (por exemplo,
+x86_64). Para usar em outra distribuição Linux, gere o executável nessa
+distribuição ou em uma versão compatível com o sistema de destino.
+
+### Gerar o executável
+
+No computador onde o projeto será empacotado:
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+pip install -r requirements-build.txt
+bash build_linux.sh
+```
+
+O resultado será criado em `dist/MeuLauncher`.
+
+### Executável Windows sem Python
+
+O executável Windows é criado por um runner Windows no GitHub Actions.
+Depois que o workflow terminar, baixe o artefato `MeuLauncher-Windows-x64`,
+extraia o arquivo `MeuLauncher.exe` e execute-o. O computador de destino não
+precisa ter Python instalado, mas ainda precisa ter Java 17 ou 21.
+
+Para iniciar o build no GitHub:
+
+1. Faça o push do repositório para o GitHub.
+2. Abra **Actions > Build Windows executable**.
+3. Clique em **Run workflow**.
+4. Ao terminar, baixe `MeuLauncher-Windows-x64` em **Artifacts**.
+
+Para gerar no próprio Windows, usando PowerShell:
+
+```powershell
+py -3.11 -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m pip install -r requirements-build.txt
+powershell -ExecutionPolicy Bypass -File build_windows.ps1
+```
+
+O resultado será criado em `dist\MeuLauncher.exe`.
+
 ### Linha de comando
 
 ```bash
