@@ -1,10 +1,15 @@
 # -*- mode: python ; coding: utf-8 -*-
 
+import sys
+
+datas = [("assets/logo.png", "assets")]
+icon = "assets/logo.ico" if sys.platform == "win32" else None
+
 a = Analysis(
     ["main.py"],
     pathex=[],
     binaries=[],
-    datas=[],
+    datas=datas,
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
@@ -20,7 +25,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="MeuLauncher",
+    name="LauncherNexohosting",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -31,4 +36,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    icon=icon,
 )

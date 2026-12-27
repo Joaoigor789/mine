@@ -2,4 +2,4 @@
 
 set -euo pipefail
 
-python3 -m PyInstaller --clean --noconfirm MeuLauncher.spec
+python3 -m PyInstaller --clean --noconfirm LauncherNexohosting.spec

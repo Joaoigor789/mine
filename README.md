@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⛏️ MeuLauncher
+# ⛏️ Launcher Nexohosting
 
 **Um launcher de Minecraft de código aberto, escrito em Python, feito para Linux.**
 
@@ -23,14 +23,20 @@ e execução de comandos em tempo real.
 > Login Microsoft oficial está no roadmap.
 
 > 🧵 **Atualização:** o launcher agora suporta instalar e iniciar versões com
-> Fabric pela interface gráfica ou pela CLI usando `--fabric`.
+> Fabric ou Forge pela interface gráfica ou pela CLI usando `--fabric` / `--forge`.
 
 ## ✨ Funcionalidades
 
 - 🎮 **Interface gráfica** com PyQt6 — leve e nativa no Linux
 - 📥 **Instalação automática** de qualquer versão release do Minecraft
-- 🧵 **Suporte ao Fabric** para instalar e executar perfis com mods
+- 🧵 **Suporte ao Fabric e Forge** para instalar e executar perfis com mods
+- ☕ **Java automático** — verifica a versão exigida pela versão do Minecraft e
+  baixa/instala o runtime oficial da Mojang se necessário
 - 👤 **Login offline** com geração de UUID no padrão Mojang
+- 💾 **Preferências salvas** em `~/.minecraft/meulauncher.json` — nickname, versão
+  favorita e modloader padrão são restaurados ao abrir o launcher
+- ⭐ **Versão padrão** — salve a versão/modloader que você mais joga e escolha
+  jogar nela ou em outra versão na mesma tela
 - 🖥️ **Console integrado** com logs em tempo real
 - ⌨️ **Envio de comandos** direto pro jogo (`/gamemode`, `/tp`, etc.)
 - 🛑 **Botão de parada** que encerra o processo sem travar a UI
@@ -47,7 +53,8 @@ e execução de comandos em tempo real.
 ### Requisitos
 
 - Python 3.11+
-- Java 17 ou 21 (`sudo apt install openjdk-17-jre openjdk-21-jre`)
+- Java 17 ou 21 (`sudo apt install openjdk-17-jre openjdk-21-jre`) — o launcher
+  também baixa automaticamente o runtime oficial da Mojang quando necessário
 - Linux (testado em Ubuntu 22.04+)
 
 ### Passo a passo
@@ -72,15 +79,15 @@ python main.py
 
 ### Executável Linux sem Python
 
-O arquivo `dist/MeuLauncher` já contém o Python e as dependências da interface.
+O arquivo `dist/LauncherNexohosting` já contém o Python e as dependências da interface.
 Ele pode ser copiado para outro computador Linux sem instalar Python.
 
 ```bash
 # Dar permissão de execução
-chmod +x dist/MeuLauncher
+chmod +x dist/LauncherNexohosting
 
 # Iniciar o launcher
-./dist/MeuLauncher
+./dist/LauncherNexohosting
 ```
 
 O computador de destino ainda precisa ter Java 17 ou 21 instalado. O executável
@@ -100,13 +107,13 @@ pip install -r requirements-build.txt
 bash build_linux.sh
 ```
 
-O resultado será criado em `dist/MeuLauncher`.
+O resultado será criado em `dist/LauncherNexohosting`.
 
 ### Executável Windows sem Python
 
 O executável Windows é criado por um runner Windows no GitHub Actions.
-Depois que o workflow terminar, baixe o artefato `MeuLauncher-Windows-x64`,
-extraia o arquivo `MeuLauncher.exe` e execute-o. O computador de destino não
+Depois que o workflow terminar, baixe o artefato `LauncherNexohosting-Windows-x64`,
+extraia o arquivo `LauncherNexohosting.exe` e execute-o. O computador de destino não
 precisa ter Python instalado, mas ainda precisa ter Java 17 ou 21.
 
 Para iniciar o build no GitHub:
@@ -114,7 +121,7 @@ Para iniciar o build no GitHub:
 1. Faça o push do repositório para o GitHub.
 2. Abra **Actions > Build Windows executable**.
 3. Clique em **Run workflow**.
-4. Ao terminar, baixe `MeuLauncher-Windows-x64` em **Artifacts**.
+4. Ao terminar, baixe `LauncherNexohosting-Windows-x64` em **Artifacts**.
 
 Para gerar no próprio Windows, usando PowerShell:
 
@@ -126,7 +133,7 @@ python -m pip install -r requirements-build.txt
 powershell -ExecutionPolicy Bypass -File build_windows.ps1
 ```
 
-O resultado será criado em `dist\MeuLauncher.exe`.
+O resultado será criado em `dist\LauncherNexohosting.exe`.
 
 ### Linha de comando
 
@@ -140,15 +147,31 @@ python cli.py --install 1.20.1
 # Instalar Fabric para uma versão
 python cli.py --install 1.20.1 --fabric
 
+# Instalar Forge para uma versão
+python cli.py --install 1.20.1 --forge
+
 # Jogar direto pelo terminal
-python cli.py --play 1.20.1 --user Joao
+python cli.py --play 1.20.1 --user tioash
+
+# Salvar a versão e o modloader como padrão (o nickname --user também fica salvo)
+python cli.py --play 1.20.1 --fabric --save-default
+
+# Jogar a versão padrão salva (sem precisar informar versão nem modloader)
+python cli.py --play
 
 # Jogar usando Fabric (instala o perfil automaticamente se necessário)
-python cli.py --play 1.20.1 --user Joao --fabric
+python cli.py --play 1.20.1 --user tioash --fabric
+
+# Jogar usando Forge (instala o perfil automaticamente se necessário)
+python cli.py --play 1.20.1 --user tioash --forge
 ```
 
-Na interface gráfica, selecione **Fabric** em **Modloader** e instale a versão
-antes de jogar. Os controles no topo permitem minimizar, alternar tela cheia e fechar.
+Na interface gráfica, selecione a versão e o **Modloader** e clique em
+**Salvar como padrão** para guardar a versão que você mais joga. Depois disso,
+use **Jogar padrão** para abrir direto a versão salva ou **Jogar selecionada**
+para jogar em outra versão/modloader escolhido na hora. O nickname padrão é
+`tioash` e fica salvo automaticamente. Os controles no topo permitem minimizar,
+alternar tela cheia e fechar.
 
 🗺️ Roadmap
 ☑ v0.1.0 — Estrutura inicial e GUI
@@ -156,7 +179,8 @@ antes de jogar. Os controles no topo permitem minimizar, alternar tela cheia e f
 ☑ v0.3.0 — Executor, console e CLI
 □ v0.4.0 — Login Microsoft oficial
 ☑ Suporte a Fabric
-□ Suporte a Forge, Quilt e NeoForge
+☑ Suporte a Forge
+□ Suporte a Quilt e NeoForge
 □ v0.6.0 — Detecção de crash
 □ v1.0.0 — Empacotamento AppImage / .deb
 

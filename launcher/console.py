@@ -7,7 +7,18 @@ class ConsoleWidget(QPlainTextEdit):
         super().__init__(parent)
         self.setReadOnly(True)
         self.setFont(QFont("Monospace", 9))
-        self.setStyleSheet("background-color: #111; color: #0f0;")
+        self.setMaximumBlockCount(5000)
+        self.setStyleSheet(
+            "QPlainTextEdit {"
+            " background-color: #070c18;"
+            " color: #8ff0b0;"
+            " border: 1px solid #1e2f52;"
+            " border-radius: 10px;"
+            " padding: 8px;"
+            " selection-background-color: #1d4ed8;"
+            " selection-color: #ffffff;"
+            "}"
+        )
 
     def append_line(self, line: str):
         self.appendPlainText(line)

@@ -48,6 +48,27 @@ def get_installed_fabric_version(minecraft_version: str) -> str | None:
     return latest["id"]
 
 
+def get_installed_forge_version(minecraft_version: str) -> str | None:
+    """Retorna o perfil Forge instalado mais recente para uma versão do Minecraft."""
+    installed = minecraft_launcher_lib.utils.get_installed_versions(MINECRAFT_DIR)
+    prefix = f"{minecraft_version}-forge-"
+    profiles = [
+        version for version in installed
+        if version["id"].startswith(prefix)
+    ]
+    if not profiles:
+        return None
+    latest = max(profiles, key=lambda version: version["releaseTime"])
+    return latest["id"]
+
+
+def _ensure_java(version_id: str, callback: dict | None = None) -> str:
+    """Garante o Java necessário para a versão (baixa o runtime se precisar)."""
+    from .launcher_core import ensure_java_for_version
+
+    return ensure_java_for_version(version_id, callback=callback)
+
+
 def install_version(version_id: str, callback: dict | None = None):
     """
     Instala uma versão do Minecraft.
@@ -62,6 +83,7 @@ def install_version(version_id: str, callback: dict | None = None):
     minecraft_launcher_lib.install.install_minecraft_version(
         version_id, MINECRAFT_DIR, callback=callback
     )
+    _ensure_java(version_id, callback)
 
 
 def install_fabric(version_id: str, callback: dict | None = None) -> str:
@@ -79,10 +101,40 @@ def install_fabric(version_id: str, callback: dict | None = None) -> str:
         installed_version = get_installed_fabric_version(version_id)
         if installed_version is None:
             raise RuntimeError(f"Fabric não foi instalado para {version_id}.")
+        _ensure_java(version_id, callback)
         return installed_version
 
-    return mod_loader.get_mod_loader("fabric").install(
+    installed_version = mod_loader.get_mod_loader("fabric").install(
         version_id, MINECRAFT_DIR, callback=callback
+    )
+    _ensure_java(version_id, callback)
+    return installed_version
+
+
+def install_forge(version_id: str, callback: dict | None = None) -> str:
+    """Instala Forge para uma versão do Minecraft e retorna o ID do perfil."""
+    try:
+        from minecraft_launcher_lib import mod_loader
+    except ModuleNotFoundError as error:
+        if error.name != "minecraft_launcher_lib.mod_loader":
+            raise
+        from minecraft_launcher_lib import forge
+
+        if callback is None:
+            callback = {}
+        forge.install_forge(
+            version_id, MINECRAFT_DIR, callback=callback
+        )
+        installed_version = get_installed_forge_version(version_id)
+        if installed_version is None:
+            raise RuntimeError(f"Forge não foi instalado para {version_id}.")
+        _ensure_java(version_id, callback)
+        return installed_version
+
+    java = _ensure_java(version_id, callback)
+
+    return mod_loader.get_mod_loader("forge").install(
+        version_id, MINECRAFT_DIR, callback=callback, java=java
     )
 
 

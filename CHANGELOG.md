@@ -9,15 +9,36 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Planejado
 - Login oficial via Microsoft Account (OAuth2)
-- Suporte a Forge, Quilt e NeoForge
+- Suporte a Quilt e NeoForge
 - Seleção manual de versão do Java
 - Detecção automática de crash com sugestão de correção
 - Empacotamento como AppImage e `.deb`
 - Temas claro/escuro na interface
 
 ### Adicionado
+- Preferências persistentes em `~/.minecraft/meulauncher.json` (nickname, versão
+  favorita e modloader padrão), restauradas ao abrir o launcher
+- Botão **Salvar como padrão** na interface para guardar versão e modloader;
+  botões **Jogar padrão** e **Jogar selecionada** permitem jogar a versão salva
+  ou outra escolhida na hora
+- Nickname padrão `tioash` salvo automaticamente ao editar, jogar ou fechar
+- CLI: `--play` sem versão usa a versão padrão salva, `--save-default` grava a
+  versão/modloader padrão e `--user` passa a salvar o nickname
 - Instalação e execução de perfis Fabric pela interface e pela CLI
+- Instalação e execução de perfis Forge pela interface e pela CLI (`--forge`)
+- Verificação da versão de Java exigida por cada versão do Minecraft ao instalar
+  a versão; se faltar, o runtime oficial da Mojang é baixado e instalado sozinho
+- Execução do jogo em thread separada na interface, evitando congelar a janela
+  enquanto o Java é preparado
 - Controles de minimizar, tela cheia e fechar na interface
+- Novo visual do launcher (tema escuro com cartões, logo e ícone próprios) e
+  renomeação para **Launcher Nexohosting**, com executáveis `LauncherNexohosting`
+  (Linux) e `LauncherNexohosting.exe` (Windows)
+
+### Corrigido
+- Detecção de Java no Windows agora procura também em `JAVA_HOME`, pastas comuns
+de instaladores (Adoptium, Corretto, Microsoft etc.) e no runtime embutido do
+Minecraft, com mensagem de instalação adequada ao sistema operacional
 
 ---
 
