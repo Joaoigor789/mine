@@ -27,6 +27,9 @@ e execução de comandos em tempo real.
 
 ## ✨ Funcionalidades
 
+- 🎵 **Música de fundo** com 6 faixas instrumentais originais em loop, controles
+  de pausar e próxima faixa; coloque seus próprios arquivos em `~/.minecraft/music`
+  para substituir a playlist padrão
 - 🎮 **Interface gráfica** com PyQt6 — leve e nativa no Linux
 - 📥 **Instalação automática** de qualquer versão release do Minecraft
 - 🧵 **Suporte ao Fabric e Forge** para instalar e executar perfis com mods

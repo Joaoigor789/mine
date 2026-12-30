@@ -5,6 +5,7 @@ from . import launcher_core
 from . import executor
 from . import console
 from . import mods
+from . import music
 
 __all__ = [
     "auth",
@@ -14,4 +15,5 @@ __all__ = [
     "executor",
     "console",
     "mods",
+    "music",
 ]

@@ -16,6 +16,11 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - Temas claro/escuro na interface
 
 ### Adicionado
+- Música de fundo no launcher com 6 faixas instrumentais originais de temática
+  ninja embutidas em `assets/music` (WAV), tocadas em loop ao abrir; a interface
+  mostra o nome da faixa e oferece os botões **Pausar/Tocar** e **Próxima**.
+  Colocando arquivos de áudio em `~/.minecraft/music` (mp3/ogg/wav/flac/m4a/opus)
+  a playlist do usuário substitui a padrão
 - Plano de fundo personalizado na interface com a arte do servidor
   (`assets/background.jpg`), embutida no executável, e cartões semitransparentes
   para manter a leitura confortável

@@ -5,6 +5,7 @@ import sys
 datas = [
     ("assets/logo.png", "assets"),
     ("assets/background.jpg", "assets"),
+    ("assets/music", "assets/music"),
 ]
 icon = "assets/logo.ico" if sys.platform == "win32" else None
 

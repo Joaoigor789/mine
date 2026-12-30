@@ -25,6 +25,7 @@ from PyQt6.QtWidgets import (
 from launcher import config, launcher_core, mods, versions
 from launcher.console import ConsoleWidget
 from launcher.executor import MinecraftExecutor
+from launcher.music import BackgroundMusic
 
 APP_NAME = "Launcher Nexohosting"
 APP_SUBTITLE = "Minecraft • Vanilla · Fabric · Forge"
@@ -93,6 +94,11 @@ QLabel#modsCount {
     color: #8ea3c7;
     font-size: 11px;
     font-weight: 600;
+}
+QLabel#musicLabel {
+    color: #c4b5fd;
+    font-size: 11px;
+    font-weight: 700;
 }
 QLineEdit, QComboBox {
     background-color: #0d1528;
@@ -171,6 +177,11 @@ QPushButton#dangerButton:disabled {
     background-color: #151e31;
     border-color: #1f2b44;
     color: #5d6f8f;
+}
+QPushButton#miniButton {
+    padding: 5px 10px;
+    font-size: 11px;
+    border-radius: 8px;
 }
 QPushButton#winButton, QPushButton#winClose {
     background: transparent;
@@ -445,6 +456,7 @@ class LauncherWindow(QWidget):
         self.refresh_favorite_label()
         self.refresh_mods()
         self._set_playing(False)
+        self._setup_music()
 
     def _build_header(self) -> QHBoxLayout:
         header = QHBoxLayout()
@@ -591,11 +603,69 @@ class LauncherWindow(QWidget):
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
 
+        music_row = QHBoxLayout()
+        music_row.setSpacing(8)
+
+        self.music_label = QLabel("♪ Música: carregando...")
+        self.music_label.setObjectName("musicLabel")
+        self.music_label.setToolTip("Música de fundo do launcher")
+        music_row.addWidget(self.music_label, 1)
+
+        self.btn_music_toggle = QPushButton("Pausar")
+        self.btn_music_toggle.setObjectName("miniButton")
+        self.btn_music_toggle.clicked.connect(self.toggle_music)
+        music_row.addWidget(self.btn_music_toggle)
+
+        self.btn_music_next = QPushButton("Próxima")
+        self.btn_music_next.setObjectName("miniButton")
+        self.btn_music_next.clicked.connect(self.next_music)
+        music_row.addWidget(self.btn_music_next)
+        layout.addLayout(music_row)
+
         self.progress = QProgressBar()
         self.progress.setRange(0, 100)
         self.progress.setValue(0)
         layout.addWidget(self.progress)
         return card
+
+    def _setup_music(self):
+        self._music = BackgroundMusic(self)
+        self._music.track_changed.connect(self._on_music_track)
+        self._music.state_changed.connect(self._on_music_state)
+        self._music.failed.connect(self._on_music_error)
+        if not self._music.has_tracks():
+            self.music_label.setText("♪ Nenhuma música encontrada")
+            self.music_label.setToolTip(
+                "Coloque arquivos de áudio em ~/.minecraft/music"
+            )
+            self.btn_music_toggle.setEnabled(False)
+            self.btn_music_next.setEnabled(False)
+            return
+        self._on_music_track(self._music.current_title())
+        self._on_music_state(False)
+        self._music.start()
+
+    def _on_music_track(self, title: str):
+        if title:
+            self.music_label.setText(f"♪ {title}")
+            self.music_label.setToolTip(f"Música: {title}")
+        else:
+            self.music_label.setText("♪ Música indisponível")
+
+    def _on_music_state(self, playing: bool):
+        self.btn_music_toggle.setText("Pausar" if playing else "Tocar")
+
+    def _on_music_error(self, message: str):
+        self.music_label.setText("♪ Música indisponível")
+        self.music_label.setToolTip(message)
+        self.btn_music_toggle.setEnabled(False)
+        self.btn_music_next.setEnabled(False)
+
+    def toggle_music(self):
+        self._music.toggle()
+
+    def next_music(self):
+        self._music.next_track()
 
     def _build_mods_card(self) -> QFrame:
         card, layout = _make_card("Mods")
@@ -989,6 +1059,8 @@ class LauncherWindow(QWidget):
 
     def closeEvent(self, event):
         self._persist_nickname()
+        if hasattr(self, "_music"):
+            self._music.stop()
         super().closeEvent(event)
 
     def paintEvent(self, event):
