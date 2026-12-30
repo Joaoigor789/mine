@@ -55,6 +55,8 @@ class MinecraftExecutor:
             stderr=subprocess.STDOUT,
             stdin=subprocess.PIPE,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             bufsize=1,
         )
 

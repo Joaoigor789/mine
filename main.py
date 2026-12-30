@@ -1,23 +1,28 @@
 import os
 import sys
 
-from PyQt6.QtCore import QThread, Qt, pyqtSignal
-from PyQt6.QtGui import QIcon, QPixmap
+from PyQt6.QtCore import QEvent, QThread, Qt, QUrl, pyqtSignal
+from PyQt6.QtGui import QColor, QDesktopServices, QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import (
+    QAbstractItemView,
     QApplication,
     QComboBox,
+    QFileDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QMessageBox,
     QProgressBar,
     QPushButton,
+    QSplitter,
     QVBoxLayout,
     QWidget,
 )
 
-from launcher import config, launcher_core, versions
+from launcher import config, launcher_core, mods, versions
 from launcher.console import ConsoleWidget
 from launcher.executor import MinecraftExecutor
 
@@ -36,7 +41,7 @@ QWidget {
         stop:0 #080d1a, stop:0.5 #0b1224, stop:1 #111c38);
 }
 QFrame[card="true"] {
-    background-color: #131c31;
+    background-color: rgba(19, 28, 49, 230);
     border: 1px solid #22304d;
     border-radius: 16px;
 }
@@ -82,6 +87,11 @@ QLabel#favoriteBadge {
 QLabel#statusLabel {
     color: #93c5fd;
     font-size: 12px;
+    font-weight: 600;
+}
+QLabel#modsCount {
+    color: #8ea3c7;
+    font-size: 11px;
     font-weight: 600;
 }
 QLineEdit, QComboBox {
@@ -195,6 +205,35 @@ QProgressBar::chunk {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
         stop:0 #22d3ee, stop:1 #8b5cf6);
 }
+QListWidget {
+    background-color: #0c1426;
+    border: 1px solid #1f2d4a;
+    border-radius: 10px;
+    padding: 4px;
+    color: #e8eefc;
+    outline: 0;
+}
+QListWidget::item {
+    padding: 7px 8px;
+    border-radius: 6px;
+}
+QListWidget::item:hover {
+    background-color: #16213a;
+}
+QListWidget::item:selected {
+    background-color: #1d4ed8;
+    color: #ffffff;
+}
+QListWidget::item:disabled {
+    color: #5d6f8f;
+}
+QSplitter::handle:vertical {
+    background: transparent;
+}
+QSplitter::handle:vertical:hover {
+    background-color: #22304d;
+    border-radius: 5px;
+}
 QScrollBar:vertical {
     background: transparent;
     width: 10px;
@@ -226,6 +265,66 @@ def _make_card(title: str) -> tuple[QFrame, QVBoxLayout]:
     title_label.setObjectName("sectionTitle")
     layout.addWidget(title_label)
     return card, layout
+
+
+def _format_size(size_bytes: int) -> str:
+    size = float(size_bytes)
+    for unit in ("B", "KB", "MB", "GB"):
+        if size < 1024 or unit == "GB":
+            if unit == "B":
+                return f"{int(size)} B"
+            return f"{size:.1f} {unit}"
+        size /= 1024
+    return f"{size_bytes} B"
+
+
+class ModsListWidget(QListWidget):
+    """Lista de mods que aceita arquivos arrastados da pasta do sistema."""
+
+    files_dropped = pyqtSignal(list)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setAcceptDrops(True)
+        self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        self.setDragDropMode(QAbstractItemView.DragDropMode.DropOnly)
+        self.setDropIndicatorShown(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setTextElideMode(Qt.TextElideMode.ElideMiddle)
+
+    @staticmethod
+    def _local_files(event) -> list[str]:
+        mime = event.mimeData()
+        if not mime.hasUrls():
+            return []
+        paths: list[str] = []
+        for url in mime.urls():
+            if not url.isLocalFile():
+                continue
+            path = url.toLocalFile()
+            if os.path.isfile(path):
+                paths.append(path)
+        return paths
+
+    def dragEnterEvent(self, event):
+        if self._local_files(event):
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dragMoveEvent(self, event):
+        if self._local_files(event):
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dropEvent(self, event):
+        paths = self._local_files(event)
+        if not paths:
+            event.ignore()
+            return
+        event.acceptProposedAction()
+        self.files_dropped.emit(paths)
 
 
 class InstallThread(QThread):
@@ -283,25 +382,34 @@ class LaunchThread(QThread):
 
 
 class LauncherWindow(QWidget):
+    log_received = pyqtSignal(str)
+    exit_received = pyqtSignal(int)
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle(APP_NAME)
         self.setObjectName("root")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setStyleSheet(STYLE_SHEET)
-        self.resize(960, 660)
-        self.setMinimumSize(840, 580)
+        self.resize(1000, 720)
+        self.setMinimumSize(860, 620)
 
         icon_path = resource_path("assets", "logo.png")
         if os.path.isfile(icon_path):
             self.setWindowIcon(QIcon(icon_path))
 
+        self._background = QPixmap(resource_path("assets", "background.jpg"))
+        self._background_cache = None
+        self._background_cache_size = None
+
         self.config = config.load_config()
         self._playing = False
 
+        self.log_received.connect(self._on_log)
+        self.exit_received.connect(self._on_exit)
         self.executor = MinecraftExecutor(
-            on_log=self._on_log,
-            on_exit=self._on_exit,
+            on_log=self.log_received.emit,
+            on_exit=self.exit_received.emit,
         )
 
         root = QVBoxLayout(self)
@@ -327,7 +435,7 @@ class LauncherWindow(QWidget):
         right_col.setContentsMargins(0, 0, 0, 0)
         right_col.setSpacing(14)
         right_col.addWidget(self._build_status_card())
-        right_col.addWidget(self._build_console_card(), 1)
+        right_col.addWidget(self._build_work_area(), 1)
 
         body.addWidget(left_widget)
         body.addLayout(right_col, 1)
@@ -335,6 +443,7 @@ class LauncherWindow(QWidget):
 
         self.load_versions()
         self.refresh_favorite_label()
+        self.refresh_mods()
         self._set_playing(False)
 
     def _build_header(self) -> QHBoxLayout:
@@ -488,6 +597,51 @@ class LauncherWindow(QWidget):
         layout.addWidget(self.progress)
         return card
 
+    def _build_mods_card(self) -> QFrame:
+        card, layout = _make_card("Mods")
+
+        toolbar = QHBoxLayout()
+        toolbar.setSpacing(10)
+
+        self.btn_add_mods = QPushButton("Adicionar mods")
+        self.btn_add_mods.clicked.connect(self.choose_mods)
+        toolbar.addWidget(self.btn_add_mods)
+
+        self.btn_open_mods = QPushButton("Abrir pasta")
+        self.btn_open_mods.clicked.connect(self.open_mods_folder)
+        toolbar.addWidget(self.btn_open_mods)
+
+        self.btn_refresh_mods = QPushButton("Atualizar")
+        self.btn_refresh_mods.clicked.connect(self.refresh_mods)
+        toolbar.addWidget(self.btn_refresh_mods)
+
+        toolbar.addStretch()
+
+        self.mods_count = QLabel()
+        self.mods_count.setObjectName("modsCount")
+        self.mods_count.setToolTip(f"Pasta: {mods.get_mods_dir()}")
+        toolbar.addWidget(self.mods_count)
+        layout.addLayout(toolbar)
+
+        self.mods_list = ModsListWidget()
+        self.mods_list.setToolTip(
+            f"Arraste arquivos .jar para cá\nPasta: {mods.get_mods_dir()}"
+        )
+        self.mods_list.files_dropped.connect(self._add_mod_files)
+        layout.addWidget(self.mods_list, 1)
+        return card
+
+    def _build_work_area(self) -> QSplitter:
+        splitter = QSplitter(Qt.Orientation.Vertical)
+        splitter.setHandleWidth(12)
+        splitter.setChildrenCollapsible(False)
+        splitter.addWidget(self._build_mods_card())
+        splitter.addWidget(self._build_console_card())
+        splitter.setStretchFactor(0, 1)
+        splitter.setStretchFactor(1, 2)
+        splitter.setSizes([260, 320])
+        return splitter
+
     def _build_console_card(self) -> QFrame:
         card, layout = _make_card("Console")
 
@@ -507,6 +661,132 @@ class LauncherWindow(QWidget):
         input_row.addWidget(self.btn_send)
         layout.addLayout(input_row)
         return card
+
+    def refresh_mods(self):
+        self.mods_list.clear()
+        try:
+            entries = mods.list_mods()
+        except OSError as error:
+            self.mods_count.setText("erro")
+            placeholder = QListWidgetItem(
+                f"Não foi possível ler a pasta de mods: {error}"
+            )
+            placeholder.setFlags(Qt.ItemFlag.NoItemFlags)
+            self.mods_list.addItem(placeholder)
+            return
+
+        if not entries:
+            placeholder = QListWidgetItem(
+                "Nenhum mod ainda — arraste arquivos .jar aqui."
+            )
+            placeholder.setFlags(Qt.ItemFlag.NoItemFlags)
+            placeholder.setToolTip(f"Pasta: {mods.get_mods_dir()}")
+            self.mods_list.addItem(placeholder)
+        else:
+            for entry in entries:
+                item = QListWidgetItem(
+                    f"{entry['name']}  ·  {_format_size(entry['size'])}"
+                )
+                item.setToolTip(entry["path"])
+                item.setData(Qt.ItemDataRole.UserRole, entry["path"])
+                self.mods_list.addItem(item)
+
+        count = len(entries)
+        self.mods_count.setText(
+            f"{count} arquivo" if count == 1 else f"{count} arquivos"
+        )
+
+    def choose_mods(self):
+        try:
+            mods.ensure_mods_dir()
+        except OSError as error:
+            QMessageBox.critical(
+                self, "Erro", f"Não foi possível criar a pasta de mods: {error}"
+            )
+            return
+
+        file_paths, _ = QFileDialog.getOpenFileNames(
+            self,
+            "Adicionar mods",
+            os.path.expanduser("~"),
+            "Mods do Minecraft (*.jar);;Todos os arquivos (*)",
+        )
+        if file_paths:
+            self._add_mod_files(file_paths)
+
+    def _add_mod_files(self, paths: list[str]):
+        files = [path for path in paths if os.path.isfile(path)]
+        if not files:
+            QMessageBox.information(
+                self, "Mods", "Selecione arquivos de mod para adicionar."
+            )
+            return
+
+        conflicts = mods.find_conflicts(files)
+        overwrite = False
+        if conflicts:
+            listed = "\n".join(f"• {name}" for name in sorted(set(conflicts)))
+            reply = QMessageBox.question(
+                self,
+                "Substituir mods",
+                "Estes arquivos já existem na pasta mods:\n\n"
+                f"{listed}\n\nDeseja substituí-los?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if reply == QMessageBox.StandardButton.Yes:
+                overwrite = True
+            else:
+                conflicted = set(conflicts)
+                files = [
+                    path
+                    for path in files
+                    if os.path.basename(path) not in conflicted
+                ]
+                if not files:
+                    self.status.setText("Nenhum mod adicionado.")
+                    return
+
+        try:
+            copied = mods.add_mods(files, overwrite=overwrite)
+        except OSError as error:
+            QMessageBox.critical(
+                self,
+                "Erro",
+                f"Não foi possível copiar os mods para {mods.get_mods_dir()}: {error}",
+            )
+            return
+
+        self.refresh_mods()
+        if not copied:
+            self.status.setText("Nenhum mod novo adicionado.")
+            return
+        if len(copied) == 1:
+            message = f"Mod adicionado: {copied[0]}"
+        else:
+            message = f"{len(copied)} mods adicionados à pasta mods."
+        if conflicts and not overwrite:
+            message += (
+                f" ({len(set(conflicts))} já existente(s) não substituído(s))"
+            )
+        self.status.setText(message)
+
+    def open_mods_folder(self):
+        try:
+            folder = mods.ensure_mods_dir()
+        except OSError as error:
+            QMessageBox.critical(
+                self, "Erro", f"Não foi possível criar a pasta de mods: {error}"
+            )
+            return
+
+        if not QDesktopServices.openUrl(QUrl.fromLocalFile(folder)):
+            QMessageBox.warning(
+                self,
+                "Abrir pasta",
+                "Não foi possível abrir o gerenciador de arquivos.\n"
+                f"Pasta: {folder}",
+            )
 
     def load_versions(self):
         try:
@@ -710,6 +990,40 @@ class LauncherWindow(QWidget):
     def closeEvent(self, event):
         self._persist_nickname()
         super().closeEvent(event)
+
+    def paintEvent(self, event):
+        if self._background.isNull():
+            super().paintEvent(event)
+            return
+
+        if (
+            self._background_cache is None
+            or self._background_cache_size != self.size()
+        ):
+            self._background_cache = self._background.scaled(
+                self.size(),
+                Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            self._background_cache_size = self.size()
+
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+        scaled = self._background_cache
+        x = (self.width() - scaled.width()) // 2
+        y = (self.height() - scaled.height()) // 2
+        painter.drawPixmap(x, y, scaled)
+        painter.fillRect(self.rect(), QColor(5, 10, 22, 165))
+        painter.end()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if (
+            event.type() == QEvent.Type.ActivationChange
+            and self.isActiveWindow()
+            and hasattr(self, "mods_list")
+        ):
+            self.refresh_mods()
 
 
 if __name__ == "__main__":

@@ -16,6 +16,13 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - Temas claro/escuro na interface
 
 ### Adicionado
+- Plano de fundo personalizado na interface com a arte do servidor
+  (`assets/background.jpg`), embutida no executável, e cartões semitransparentes
+  para manter a leitura confortável
+- Gerenciador de **Mods** na interface: lista os arquivos de `~/.minecraft/mods`,
+  permite adicionar mods pelo seletor de arquivos ou arrastando e soltando, abrir
+  a pasta no gerenciador de arquivos e atualizar a lista; se já existir um arquivo
+  com o mesmo nome, o launcher confirma antes de substituí-lo
 - Preferências persistentes em `~/.minecraft/meulauncher.json` (nickname, versão
   favorita e modloader padrão), restauradas ao abrir o launcher
 - Botão **Salvar como padrão** na interface para guardar versão e modloader;
@@ -36,6 +43,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   (Linux) e `LauncherNexohosting.exe` (Windows)
 
 ### Corrigido
+- Executável do Windows fechando sozinho ao iniciar o Minecraft: os logs e o
+  encerramento do processo agora são enviados à interface por sinais Qt, em vez
+  de atualizar widgets a partir da thread do executor; a leitura da saída do
+  jogo também tolera caracteres inválidos de encoding
 - Detecção de Java no Windows agora procura também em `JAVA_HOME`, pastas comuns
 de instaladores (Adoptium, Corretto, Microsoft etc.) e no runtime embutido do
 Minecraft, com mensagem de instalação adequada ao sistema operacional

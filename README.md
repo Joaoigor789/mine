@@ -30,6 +30,8 @@ e execução de comandos em tempo real.
 - 🎮 **Interface gráfica** com PyQt6 — leve e nativa no Linux
 - 📥 **Instalação automática** de qualquer versão release do Minecraft
 - 🧵 **Suporte ao Fabric e Forge** para instalar e executar perfis com mods
+- 🧩 **Gerenciador de mods** na interface — lista os arquivos de `~/.minecraft/mods`,
+  adiciona mods pelo botão ou arrastando arquivos `.jar` e abre a pasta no sistema
 - ☕ **Java automático** — verifica a versão exigida pela versão do Minecraft e
   baixa/instala o runtime oficial da Mojang se necessário
 - 👤 **Login offline** com geração de UUID no padrão Mojang
@@ -172,6 +174,11 @@ use **Jogar padrão** para abrir direto a versão salva ou **Jogar selecionada**
 para jogar em outra versão/modloader escolhido na hora. O nickname padrão é
 `tioash` e fica salvo automaticamente. Os controles no topo permitem minimizar,
 alternar tela cheia e fechar.
+
+O cartão **Mods** mostra os arquivos de `~/.minecraft/mods`. Use **Adicionar
+mods** (ou arraste os arquivos `.jar` direto para a lista) para copiá-los para a
+pasta, **Abrir pasta** para abrir o gerenciador de arquivos e **Atualizar** para
+recarregar a lista.
 
 🗺️ Roadmap
 ☑ v0.1.0 — Estrutura inicial e GUI

@@ -4,5 +4,14 @@ from . import versions
 from . import launcher_core
 from . import executor
 from . import console
+from . import mods
 
-__all__ = ["auth", "config", "versions", "launcher_core", "executor", "console"]
+__all__ = [
+    "auth",
+    "config",
+    "versions",
+    "launcher_core",
+    "executor",
+    "console",
+    "mods",
+]

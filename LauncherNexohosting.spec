@@ -2,7 +2,10 @@
 
 import sys
 
-datas = [("assets/logo.png", "assets")]
+datas = [
+    ("assets/logo.png", "assets"),
+    ("assets/background.jpg", "assets"),
+]
 icon = "assets/logo.ico" if sys.platform == "win32" else None
 
 a = Analysis(
